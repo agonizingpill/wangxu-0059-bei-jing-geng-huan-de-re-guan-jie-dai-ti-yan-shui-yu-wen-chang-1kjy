@@ -19,6 +19,7 @@ class InstrumentInput(BaseModel):
     tag:Ref
     correction:float=Field(ge=-.5,le=.5)
     valid_until:date
+    standard:bool=False
 
 
 def zone(conn,code,*,lock=False):
@@ -50,5 +51,11 @@ def add_zone(conn,body):
 def certify(conn,body,actor):
     if body.valid_until<today(conn):
         raise DomainError(422,"Cannot register an expired calibration")
-    return conn.execute("INSERT INTO instrument_certificates VALUES (%s,%s,%s,%s,%s) RETURNING *",
-                        (body.serial,body.tag,body.correction,body.valid_until,actor)).fetchone()
+    if body.standard and conn.execute(
+        "SELECT 1 FROM instrument_certificates WHERE standard AND serial<>%s",(body.serial,)
+    ).fetchone():
+        raise DomainError(409,"Only one standard meter may be designated")
+    return conn.execute("INSERT INTO instrument_certificates"
+                        "(serial,tag,correction,valid_until,recorded_by,standard)"
+                        " VALUES (%s,%s,%s,%s,%s,%s) RETURNING *",
+                        (body.serial,body.tag,body.correction,body.valid_until,actor,body.standard)).fetchone()

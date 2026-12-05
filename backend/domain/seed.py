@@ -5,8 +5,11 @@ from psycopg.types.json import Jsonb
 
 def seed(conn):
     conn.execute("INSERT INTO bath_zones VALUES ('ZONE-BIRCH','桦泉体验馆接待二区','PANEL-B-A','PANEL-B-B') ON CONFLICT DO NOTHING")
-    conn.execute("INSERT INTO instrument_certificates VALUES ('PROBE-AAA','CAL-B-01',.04,'2035-12-31','admin'),"
-                 "('PROBE-BBB','CAL-B-02',-.03,'2035-12-31','admin') ON CONFLICT DO NOTHING")
+    # A third probe calibrated against the standard so a shift can have three candidates.
+    conn.execute("INSERT INTO instrument_certificates(serial,tag,correction,valid_until,recorded_by,standard) VALUES"
+                 " ('PROBE-AAA','CAL-B-01',.04,'2035-12-31','admin',false),"
+                 " ('PROBE-BBB','CAL-B-02',-.03,'2035-12-31','admin',false),"
+                 " ('PROBE-STD','CAL-B-00',.00,'2035-12-31','admin',true) ON CONFLICT DO NOTHING")
     rng=Random(5933)
     rows=[]
     for i in range(12):
